@@ -18,10 +18,23 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round
 #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 20%, #f5f9fd 0%, var(--bg1) 45%, var(--bg2) 100%); }
 #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
-.top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-.brand { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(10px); font-weight: 700; letter-spacing: .04em; font-size: 14px; }
-.brand svg { width: 22px; height: 22px; color: var(--ac); }
-.pill { background: linear-gradient(180deg, #ffc96b, var(--pill)); color: #2a1c05; font-weight: 800; padding: 6px 16px; border-radius: 999px; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 170, 60, .35); }
+.top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.brand { position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 9px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(10px); text-align: left; max-width: 40%; }
+.brand svg { width: 22px; height: 22px; color: var(--ac); flex: none; }
+.brand .bname { display: flex; flex-direction: column; min-width: 0; }
+.brand b, .brand small { flex: none; line-height: 1.25; }
+.brand b { font-size: 13px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand small { font-size: 10px; color: var(--pill); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.panel-open { display: none; position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); right: 12px; align-items: center; gap: 4px; padding: 8px 12px 8px 8px; border-radius: 12px; background: var(--glass); backdrop-filter: blur(10px); font-size: 13px; font-weight: 700; }
+.panel-open svg { width: 18px; height: 18px; color: var(--ac); }
+.bgbtn { padding: 6px 9px !important; display: grid; place-items: center; }
+.bgbtn svg { width: 20px; height: 20px; }
+#stage[data-bg=dark] { background: radial-gradient(120% 90% at 50% 20%, #465062 0%, #262d39 50%, #141820 100%); }
+#stage[data-bg=black] { background: radial-gradient(120% 90% at 50% 20%, #1c1f25 0%, #08090b 60%, #000 100%); }
+#stage[data-bg=blue] { background: radial-gradient(120% 90% at 50% 20%, #7aa3d6 0%, #3d669c 50%, #1c3557 100%); }
+#stage[data-bg=green] { background: radial-gradient(120% 90% at 50% 20%, #74ad8e 0%, #3b6b52 50%, #173426 100%); }
+#stage[data-bg=warm] { background: radial-gradient(120% 90% at 50% 20%, #fbf7f1 0%, #efe4d6 45%, #d6c4ad 100%); }
+#stage[data-bg=dark], #stage[data-bg=black], #stage[data-bg=blue], #stage[data-bg=green] { --ink: #e8edf3; --ink2: #b7c1cd; }
 .readout { text-align: center; padding: 10px 22px 12px; border-radius: var(--r); background: var(--glass); backdrop-filter: blur(10px); min-width: 210px; box-shadow: 0 10px 30px rgba(10, 20, 40, .25); }
 #roLabel { font-size: 11px; letter-spacing: .14em; color: #c7d0dc; font-weight: 700; }
 #roValue { font-size: 42px; font-weight: 800; line-height: 1.05; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
@@ -47,13 +60,13 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round
 [hidden] { display: none !important; }
 #xsec { position: absolute; inset: 200px 16px 60px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 #xsec svg { width: 100%; flex: 1; min-height: 0; stroke: none; }
-.xcap { text-align: center; font-size: 13px; color: #3d4757; line-height: 1.4; }
-.xcap span { color: #7a8697; font-size: 12px; }
+.xcap { text-align: center; font-size: 13px; color: var(--ink, #3d4757); line-height: 1.4; }
+.xcap span { color: var(--ink2, #7a8697); font-size: 12px; }
 #xsec .lens { fill: url(#lg); stroke: #5b7fa6; stroke-width: .35; }
 #xsec .ref { fill: none; stroke: #8a97a8; stroke-width: .3; stroke-dasharray: 1.2 1; }
 #xsec .dim { stroke: #e0464e; stroke-width: .45; }
-#xsec .dl { font-size: 2.6px; fill: #4a5566; font-weight: 600; }
-#xsec .dv { font-size: 3.2px; fill: #1b2230; font-weight: 800; }
+#xsec .dl { font-size: 2.6px; fill: var(--ink2, #4a5566); font-weight: 600; }
+#xsec .dv { font-size: 3.2px; fill: var(--ink, #1b2230); font-weight: 800; }
 #xsec .cap { font-size: 3px; fill: #4a5566; font-weight: 600; }
 #xsec .ref-t { font-size: 2.6px; fill: #7a8697; font-weight: 500; }
 
@@ -110,8 +123,15 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .seg { display: inline-flex; gap: 3px; background: #0f141d; padding: 3px; border-radius: 10px; }
 .seg button { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #aeb8c6; letter-spacing: 0; }
 .seg button.on { background: var(--ac); color: #062016; }
-.seg.big { display: flex; }
-.seg.big button { flex: 1; padding: 10px 6px; font-size: 13px; }
+.seg.big { display: grid; grid-template-columns: repeat(5, 1fr); }
+.seg.big button { padding: 10px 2px; font-size: 13px; }
+.swname { font-size: 12px; color: var(--mut); margin: 8px 2px 0; min-height: 16px; }
+.bgs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.bgs button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: #c3ccd8; padding: 4px 0; border-radius: 10px; }
+.bgs i { width: 38px; height: 38px; border-radius: 10px; box-shadow: inset 0 0 0 1px #fff3; }
+.bgs button.on { color: #fff; }
+.bgs button.on i { outline: 3px solid var(--ac); outline-offset: 2px; }
+.field small { font-weight: 500; letter-spacing: 0; }
 
 .chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .chip { background: var(--glass2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -158,9 +178,12 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 /* Geniş ekran (tablet yatay / bilgisayar): panel sağda */
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
   #app { flex-direction: row; }
-  #panel { width: 410px; max-height: none !important; border-top: 0; border-left: 1px solid var(--line); overflow: hidden; }
-  #panel.closed .tabs, #panel.closed #tabBody { display: flex; }
-  .panel-head svg { display: none; }
+  #panel { width: 410px; max-height: none !important; border-top: 0; border-left: 1px solid var(--line); overflow: hidden; transition: width .25s ease; }
+  #panel > * { min-width: 410px; }
+  .panel-closed #panel { width: 0; border-left: 0; }
+  .panel-closed .panel-open { display: flex; }
+  .panel-head svg { transform: rotate(90deg); }
+  #panel.closed .panel-head svg { transform: rotate(90deg); }
   #tabBody { flex: 1; }
   .views { right: 14px; }
   #roValue { font-size: 50px; }
@@ -168,21 +191,19 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 @media (max-width: 420px) {
   #roValue { font-size: 34px; }
   .readout { padding: 8px 16px 9px; min-width: 180px; }
-  .brand { font-size: 12px; padding: 5px 10px; }
-  .pill { font-size: 12px; padding: 4px 12px; }
+  .brand { max-width: 70%; }
   .views button { min-width: 48px; padding: 6px 5px; font-size: 10px; }
   .chips { grid-template-columns: repeat(3, 1fr); }
   .bar { grid-template-columns: 70px 1fr 100px; gap: 6px; }
   #xsec { inset: 150px 8px 56px 8px; }
   .modes button { padding: 7px 9px; font-size: 12px; }
 }
-@media (max-height: 560px) and (max-width: 899px) {
-  .pill { display: none; }
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .top { top: calc(max(12px, env(safe-area-inset-top)) + 52px); }
 }
 .embed .brand { display: none; }
 @media (min-width: 561px) and (max-width: 899px), (min-width: 561px) and (max-aspect-ratio: 1/1) { #panel { max-height: 44vh; } }
 @media (max-width: 560px) {
-  .pill { display: none; }
   .views { padding: 6px 4px; right: 6px; }
   .views .vt, .views button span { display: none; }
   .views button { min-width: 0; padding: 8px; }

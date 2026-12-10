@@ -17,7 +17,7 @@ const DEFAULT = {
   A: 54, B: 42, dbl: 18, pd: 64,
   view: 'glasses', // glasses | single | xsec
   cam: 'oblique',
-  heat: false, floor: true, autoRotate: false,
+  heat: false, floor: true, autoRotate: false, bg: 'light',
   shop: 'Optik Mağazam',
   edit: { eye: 'R', field: 'sph' },
   lastField: 'sph',
@@ -29,22 +29,39 @@ const COLORS = {
   metal: [
     { id: 'altin', name: 'Altın', hex: 0xc9a43a },
     { id: 'gumus', name: 'Gümüş', hex: 0xc9ced6 },
+    { id: 'rose', name: 'Rose gold', hex: 0xd6a08a },
     { id: 'gunmetal', name: 'Füme', hex: 0x5b6068 },
     { id: 'bronz', name: 'Bronz', hex: 0xa86f4b },
-    { id: 'siyah', name: 'Siyah', hex: 0x1d1f24 },
+    { id: 'lacivert', name: 'Lacivert', hex: 0x2c3e6b },
+    { id: 'siyah', name: 'Mat siyah', hex: 0x1d1f24 },
   ],
   acetate: [
-    { id: 'siyah', name: 'Siyah', hex: 0x18191c },
-    { id: 'havana', name: 'Havana', hex: 0x5a3a22 },
-    { id: 'lacivert', name: 'Lacivert', hex: 0x1e2a4a },
-    { id: 'bordo', name: 'Bordo', hex: 0x6b1f2b },
-    { id: 'seffaf', name: 'Şeffaf', hex: 0xd8dee6 },
+    { id: 'siyah', name: 'Siyah', hex: 0x111214 },
+    { id: 'havana', name: 'Havana', tex: 'havana', css: 'radial-gradient(circle at 30% 30%, #8a5422 0 16%, transparent 18%), radial-gradient(circle at 68% 62%, #140a04 0 22%, transparent 24%), radial-gradient(circle at 40% 75%, #b0702c 0 10%, transparent 12%), #3a2213' },
+    { id: 'acikhavana', name: 'Açık havana', tex: 'light', css: 'radial-gradient(circle at 32% 34%, #5a3416 0 16%, transparent 18%), radial-gradient(circle at 66% 64%, #3a200c 0 18%, transparent 20%), radial-gradient(circle at 60% 25%, #f0c27a 0 10%, transparent 12%), #b97f3e' },
+    { id: 'bal', name: 'Bal', hex: 0xc07a26, opacity: 0.8 },
+    { id: 'kristal', name: 'Kristal', hex: 0xe9eef3, opacity: 0.4 },
+    { id: 'fume', name: 'Füme kristal', hex: 0x6f767e, opacity: 0.65 },
+    { id: 'bordo', name: 'Bordo', hex: 0x5a1624 },
+    { id: 'lacivert', name: 'Lacivert', hex: 0x1a2446 },
+    { id: 'zeytin', name: 'Zeytin', hex: 0x4b5434 },
+    { id: 'pudra', name: 'Pudra', hex: 0xd8a79c },
   ],
 };
 const FRAME_TYPES = [
   { id: 'metal', name: 'Metal' },
-  { id: 'acetate', name: 'Kemik (asetat)' },
+  { id: 'acetate', name: 'Kemik' },
+  { id: 'browline', name: 'Kaş' },
+  { id: 'nylor', name: 'Misinalı' },
   { id: 'rimless', name: 'Çerçevesiz' },
+];
+const BGS = [
+  { id: 'light', name: 'Açık', css: 'linear-gradient(#f5f9fd,#b9cde3)', g1: 0xa9b9cc, g2: 0xc9d5e2 },
+  { id: 'dark', name: 'Koyu', css: 'linear-gradient(#3a4352,#1a1f29)', g1: 0x5c6878, g2: 0x3c4554 },
+  { id: 'black', name: 'Siyah', css: 'linear-gradient(#15171b,#000)', g1: 0x30353d, g2: 0x1f2329 },
+  { id: 'blue', name: 'Mavi', css: 'linear-gradient(#5b86bd,#1c3557)', g1: 0x86a6cd, g2: 0x5b7ca6 },
+  { id: 'green', name: 'Yeşil', css: 'linear-gradient(#4f8a6b,#173426)', g1: 0x6fa287, g2: 0x3f6b55 },
+  { id: 'warm', name: 'Krem', css: 'linear-gradient(#f6efe5,#d6c4ad)', g1: 0xc4b196, g2: 0xddd0bd },
 ];
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -134,10 +151,17 @@ const rim = new THREE.DirectionalLight(0xdbe8ff, 0.9);
 rim.position.set(-200, 80, -200);
 scene.add(rim);
 
-const grid = new THREE.GridHelper(800, 32, 0xa9b9cc, 0xc9d5e2);
-grid.material.transparent = true;
-grid.material.opacity = 0.55;
-scene.add(grid);
+let grid = null;
+function setBg() {
+  const b = BGS.find((x) => x.id === S.bg) || BGS[0];
+  stage.dataset.bg = b.id;
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+  grid = new THREE.GridHelper(800, 32, b.g1, b.g2);
+  grid.material.transparent = true;
+  grid.material.opacity = b.id === 'light' || b.id === 'warm' ? 0.55 : 0.7;
+  scene.add(grid);
+}
+setBg();
 
 const root = new THREE.Group();
 scene.add(root);
@@ -151,7 +175,6 @@ const edgeMat = new THREE.MeshPhysicalMaterial({
 });
 const heatFaceMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.88, roughness: 0.3, side: THREE.DoubleSide });
 const heatEdgeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, side: THREE.DoubleSide });
-const frameMat = new THREE.MeshStandardMaterial({ color: 0xc9a43a, metalness: 0.9, roughness: 0.28, envMapIntensity: 1.2 });
 
 function heatColor(t, out) {
   const c = Math.min(1, Math.max(0, (t - 1) / 11));
@@ -258,75 +281,254 @@ function band(a, b, flip) {
   return g;
 }
 
+/* ---- Çerçeve ---- */
+const metalMat = new THREE.MeshStandardMaterial({ metalness: 0.9, roughness: 0.26, envMapIntensity: 1.2, side: THREE.DoubleSide });
+const metal2Mat = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.26, envMapIntensity: 1.2, side: THREE.DoubleSide });
+const acetateMat = new THREE.MeshPhysicalMaterial({ metalness: 0, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.15, side: THREE.DoubleSide });
+const pinMat = new THREE.MeshStandardMaterial({ color: 0xd8dce1, metalness: 1, roughness: 0.18 });
+const tipMat = new THREE.MeshPhysicalMaterial({ color: 0x1b1c1f, roughness: 0.3, clearcoat: 0.8 });
+const nylonMat = new THREE.MeshStandardMaterial({ color: 0xf0f4f8, roughness: 0.3, transparent: true, opacity: 0.85 });
+const padMat = new THREE.MeshPhysicalMaterial({ color: 0xeef4fa, roughness: 0.1, transparent: true, opacity: 0.55, clearcoat: 1 });
+const SHARED_MATS = new Set([faceMat, edgeMat, heatFaceMat, heatEdgeMat, metalMat, metal2Mat, acetateMat, pinMat, tipMat, nylonMat, padMat]);
+
+const texCache = {};
+function tortoiseTex(kind) {
+  if (texCache[kind]) return texCache[kind];
+  const pal = kind === 'havana'
+    ? { base: '#3a2213', spots: ['#140a04', '#5e3418', '#8a5422', '#22120a', '#b0702c', '#0e0603'] }
+    : { base: '#b97f3e', spots: ['#5a3416', '#3a200c', '#d9a35a', '#7a4a1e', '#f0c27a', '#2a1708'] };
+  const sm = document.createElement('canvas'); sm.width = 160; sm.height = 80;
+  const x = sm.getContext('2d');
+  x.fillStyle = pal.base; x.fillRect(0, 0, 160, 80);
+  let seed = kind === 'havana' ? 7 : 13;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 220; i++) {
+    const px = rnd() * 160, py = rnd() * 80, rx = 2 + rnd() * 11, ry = rx * (0.35 + rnd() * 0.8), rot = rnd() * Math.PI;
+    x.fillStyle = pal.spots[Math.floor(rnd() * pal.spots.length)];
+    x.globalAlpha = 0.3 + rnd() * 0.6;
+    for (const ox of [-160, 0, 160]) { x.beginPath(); x.ellipse(px + ox, py, rx, ry, rot, 0, Math.PI * 2); x.fill(); }
+  }
+  const c = document.createElement('canvas'); c.width = 640; c.height = 320;
+  const y = c.getContext('2d');
+  y.imageSmoothingEnabled = true; y.imageSmoothingQuality = 'high';
+  y.drawImage(sm, 0, 0, 640, 320);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return (texCache[kind] = t);
+}
+
+function rrect(u0, u1, v0, v1, r, seg = 5) {
+  r = Math.max(0.05, Math.min(r, (u1 - u0) / 2 - 0.01, (v1 - v0) / 2 - 0.01));
+  const pts = [];
+  for (const [cu, cv, a0] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 90], [u0 + r, v0 + r, 180], [u1 - r, v0 + r, 270]]) {
+    for (let s = 0; s <= seg; s++) { const a = ((a0 + (90 * s) / seg) * Math.PI) / 180; pts.push([cu + r * Math.cos(a), cv + r * Math.sin(a)]); }
+  }
+  return pts;
+}
+
+// Profili (u,v) bir yol boyunca süpürerek kapalı yüzey üretir. frames[i] = {a, b}: profilin u ve v eksenleri
+function sweepGeom(path, frames, profile, closedPath, uScale = 1 / 85) {
+  const n = path.length, m = profile.length;
+  const extra = closedPath ? 0 : 2;
+  const pos = new Float32Array((n * m + extra) * 3), uv = new Float32Array((n * m + extra) * 2);
+  let L = 0;
+  for (let i = 0; i < n; i++) {
+    if (i > 0) L += path[i].distanceTo(path[i - 1]);
+    const { a, b } = frames[i], p = path[i];
+    for (let k = 0; k < m; k++) {
+      const [u, v] = profile[k], o = i * m + k;
+      pos[o * 3] = p.x + a.x * u + b.x * v;
+      pos[o * 3 + 1] = p.y + a.y * u + b.y * v;
+      pos[o * 3 + 2] = p.z + a.z * u + b.z * v;
+      uv[o * 2] = L * uScale; uv[o * 2 + 1] = (k / m) * 0.3;
+    }
+  }
+  const ind = [];
+  const segs = closedPath ? n : n - 1;
+  for (let i = 0; i < segs; i++) {
+    const i1 = (i + 1) % n;
+    for (let k = 0; k < m; k++) {
+      const k1 = (k + 1) % m, A = i * m + k, B = i * m + k1, C = i1 * m + k1, D2 = i1 * m + k;
+      ind.push(A, B, C, A, C, D2);
+    }
+  }
+  if (!closedPath) {
+    for (const [ci, ring] of [[n * m, 0], [n * m + 1, n - 1]]) {
+      let cx = 0, cy = 0, cz = 0;
+      for (let k = 0; k < m; k++) { const o = ring * m + k; cx += pos[o * 3]; cy += pos[o * 3 + 1]; cz += pos[o * 3 + 2]; }
+      pos.set([cx / m, cy / m, cz / m], ci * 3);
+      for (let k = 0; k < m; k++) ind.push(ci, ring * m + k, ring * m + ((k + 1) % m));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(ind);
+  g.computeVertexNormals();
+  return g;
+}
+const UPV = new THREE.Vector3(0, 1, 0), ZV = new THREE.Vector3(0, 0, 1);
+function pathFrames(path) {
+  return path.map((p, i) => {
+    const T = path[Math.min(path.length - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize();
+    let a = new THREE.Vector3().crossVectors(T, UPV);
+    if (a.lengthSq() < 1e-6) a.set(1, 0, 0);
+    a.normalize();
+    const b = new THREE.Vector3().crossVectors(a, T).normalize();
+    return { a, b };
+  });
+}
+function jRange(N, a0, a1) {
+  const out = [];
+  const s = Math.round((a0 / 360) * N), e = Math.round((a1 / 360) * N);
+  for (let j = s; j <= e; j++) out.push(((j % N) + N) % N);
+  return out;
+}
+// Cam dış hattı boyunca yol (dünya koordinatı) ve çerçeve eksenleri
+function rimPath(d, cx, mir, js, off = 0) {
+  const pt = (j) => {
+    const r = d.ol.r[j] + off, th = (j / d.N) * Math.PI * 2;
+    return new THREE.Vector3(cx + mir * r * Math.cos(th), r * Math.sin(th), d.zf[d.id(d.K, j)]);
+  };
+  const path = [], frames = [];
+  for (const j of js) {
+    const p = pt(j);
+    const T = pt((j + 1) % d.N).sub(pt((j - 1 + d.N) % d.N)).normalize();
+    const a = new THREE.Vector3().crossVectors(T, ZV).normalize();
+    if (a.x * (p.x - cx) + a.y * p.y < 0) a.negate();
+    path.push(p); frames.push({ a, b: ZV.clone() });
+  }
+  return { path, frames };
+}
+
+function colorsFor(type) { return type === 'acetate' || type === 'browline' ? COLORS.acetate : COLORS.metal; }
+function applyFrameColors() {
+  const type = S.frame.type;
+  const list = colorsFor(type);
+  const col = list.find((c) => c.id === S.frame.color) || list[0];
+  if (type === 'acetate' || type === 'browline') {
+    const map = col.tex ? tortoiseTex(col.tex) : null;
+    if (acetateMat.map !== map) { acetateMat.map = map; acetateMat.needsUpdate = true; }
+    acetateMat.color.setHex(col.tex ? 0xffffff : col.hex);
+    const op = col.opacity || 1;
+    acetateMat.transparent = op < 1; acetateMat.opacity = op; acetateMat.depthWrite = op >= 1;
+    tipMat.color.setHex(col.tex ? 0x2a180c : col.hex);
+  } else {
+    metalMat.color.setHex(col.hex);
+    metalMat.roughness = col.id === 'siyah' ? 0.55 : 0.26;
+    metalMat.metalness = col.id === 'siyah' ? 0.6 : 0.9;
+    tipMat.color.setHex(0x1b1c1f);
+  }
+}
+
+function templeCurve(p0, s) {
+  return new THREE.CatmullRomCurve3([
+    p0,
+    new THREE.Vector3(p0.x + s * 4, p0.y, p0.z - 0.5),
+    new THREE.Vector3(p0.x + s * 7, p0.y, p0.z - 8),
+    new THREE.Vector3(p0.x + s * 9, p0.y - 0.5, p0.z - 45),
+    new THREE.Vector3(p0.x + s * 10, p0.y - 2, p0.z - 100),
+    new THREE.Vector3(p0.x + s * 9, p0.y - 10, p0.z - 122),
+    new THREE.Vector3(p0.x + s * 7, p0.y - 22, p0.z - 134),
+  ]);
+}
+
 function buildFrame(dR, cxR, dL, cxL) {
   const g = new THREE.Group();
   const type = S.frame.type;
-  const col = (COLORS[type === 'acetate' ? 'acetate' : 'metal'].find((c) => c.id === S.frame.color) || COLORS.metal[0]);
-  frameMat.color.setHex(col.hex);
-  frameMat.metalness = type === 'acetate' ? 0.0 : 0.9;
-  frameMat.roughness = type === 'acetate' ? 0.32 : 0.26;
-  frameMat.transparent = col.id === 'seffaf';
-  frameMat.opacity = col.id === 'seffaf' ? 0.5 : 1;
-  frameMat.side = THREE.DoubleSide;
+  applyFrameColors();
   const th = S.frame.thick;
   const lenses = [[dR, cxR, -1], [dL, cxL, 1]];
+  const plastic = type === 'acetate' || type === 'browline';
+  const W = th * 3, DEP = 4.6, FRONT = 1.5; // kemik çerçeve: genişlik, derinlik, cam önünden taşma
+  const rimProf = rrect(-0.9, W, FRONT - DEP, FRONT, 1.6, 6);
+  const N = dR.N;
 
   for (const [d, cx, mir] of lenses) {
-    if (type === 'metal') {
-      const pts = loopPts(d, cx, mir, th * 0.35, (zf) => zf - 0.7);
-      const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 220, th / 2, 10, true), frameMat));
-      // burun pedleri
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), faceMat.clone());
-      pad.material.opacity = 0.55; pad.material.depthWrite = true;
+    if (type === 'acetate') {
+      const all = [...Array(N).keys()];
+      const { path, frames } = rimPath(d, cx, mir, all);
+      g.add(new THREE.Mesh(sweepGeom(path, frames, rimProf, true), acetateMat));
+    } else if (type === 'browline') {
+      const top = jRange(N, -8, 188);
+      const { path, frames } = rimPath(d, cx, mir, top);
+      const prof = rrect(-0.9, W * 1.25, FRONT - DEP, FRONT, 1.8, 6);
+      g.add(new THREE.Mesh(sweepGeom(path, frames, prof, false), acetateMat));
+      const { path: p2 } = rimPath(d, cx, mir, [...Array(N).keys()], 0.25);
+      p2.forEach((p) => (p.z -= 0.7));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p2, true, 'centripetal'), 220, 0.55, 8, true), metal2Mat));
+    } else if (type === 'metal' || type === 'nylor') {
+      const js = type === 'metal' ? [...Array(N).keys()] : jRange(N, -6, 186);
+      const { path } = rimPath(d, cx, mir, js, th * 0.35);
+      path.forEach((p) => (p.z -= 0.7));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path, type === 'metal', 'centripetal'), 220, th / 2, 10, type === 'metal'), metalMat));
+      if (type === 'nylor') {
+        const { path: low } = rimPath(d, cx, mir, jRange(N, 180, 360), -0.15);
+        low.forEach((p) => (p.z -= 0.9));
+        g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(low, false), 120, 0.22, 6, false), nylonMat));
+      }
+    }
+    // burun pedleri (kemik dışındakiler)
+    if (type !== 'acetate') {
       const pp = edgePoint(d, cx, mir, 218, -4, -7);
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), padMat);
       pad.position.copy(pp); pad.scale.set(2.2, 4.2, 1.1);
       g.add(pad);
       const arm = new THREE.CatmullRomCurve3([edgePoint(d, cx, mir, 200, th * 0.35, -0.7), pp.clone().add(new THREE.Vector3(0, 2, 2))]);
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(arm, 8, 0.45, 6, false), frameMat));
-    } else if (type === 'acetate') {
-      const w = Math.max(3, th * 3.2), depth = 4.4, inner = -0.6;
-      const zTop = (zf) => zf + 1.2, zBot = (zf) => zf + 1.2 - depth;
-      const of = loopPts(d, cx, mir, w, zTop), ob = loopPts(d, cx, mir, w, zBot);
-      const ib = loopPts(d, cx, mir, inner, zBot), inf = loopPts(d, cx, mir, inner, zTop);
-      for (const [a, b] of [[of, ob], [ob, ib], [ib, inf], [inf, of]]) g.add(new THREE.Mesh(band(a, b, mir < 0), frameMat));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(arm, 8, 0.45, 6, false), type === 'browline' ? metal2Mat : metalMat));
     }
   }
 
   // köprü
-  const rad = type === 'acetate' ? Math.max(1.6, th * 1.3) : type === 'rimless' ? 0.75 : th / 2;
-  const off = type === 'acetate' ? 2 : type === 'metal' ? th * 0.35 : 0;
-  const zo = type === 'acetate' ? -1 : -0.7;
-  const bR = edgePoint(dR, cxR, -1, 162, off, zo), bL = edgePoint(dL, cxL, 1, 162, off, zo);
-  const mid = new THREE.Vector3(0, Math.max(bR.y, bL.y) + (type === 'acetate' ? 1 : 3), Math.max(bR.z, bL.z) + 1);
-  const bridge = new THREE.CatmullRomCurve3([bR, mid, bL]);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(bridge, 40, rad, 10, false), frameMat));
-  if (type === 'metal') {
-    const tR = edgePoint(dR, cxR, -1, 135, off, zo), tL = edgePoint(dL, cxL, 1, 135, off, zo);
-    const top = new THREE.CatmullRomCurve3([tR, new THREE.Vector3(0, Math.max(tR.y, tL.y) + 1.5, Math.max(tR.z, tL.z)), tL]);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(top, 40, rad * 0.9, 10, false), frameMat));
+  if (plastic) {
+    const off = W * 0.45, zc = FRONT - DEP / 2;
+    const bR = edgePoint(dR, cxR, -1, 152, off, zc), bL = edgePoint(dL, cxL, 1, 152, off, zc);
+    const mid = new THREE.Vector3(0, Math.max(bR.y, bL.y) + 1.5, Math.max(bR.z, bL.z) + 0.5);
+    const path = new THREE.CatmullRomCurve3([bR, mid, bL]).getPoints(32);
+    g.add(new THREE.Mesh(sweepGeom(path, pathFrames(path), rrect(-DEP / 2, DEP / 2, -2.8, 2.8, 1.5, 5), false), acetateMat));
+  } else {
+    const rad = type === 'rimless' ? 0.75 : th / 2;
+    const off = type === 'rimless' ? 0 : th * 0.35;
+    const bR = edgePoint(dR, cxR, -1, 162, off, -0.7), bL = edgePoint(dL, cxL, 1, 162, off, -0.7);
+    const mid = new THREE.Vector3(0, Math.max(bR.y, bL.y) + 3, Math.max(bR.z, bL.z) + 1);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([bR, mid, bL]), 40, rad, 10, false), metalMat));
+    if (type === 'metal' || type === 'nylor') {
+      const tR = edgePoint(dR, cxR, -1, 135, off, -0.7), tL = edgePoint(dL, cxL, 1, 135, off, -0.7);
+      const top = new THREE.CatmullRomCurve3([tR, new THREE.Vector3(0, Math.max(tR.y, tL.y) + 1.5, Math.max(tR.z, tL.z)), tL]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(top, 40, rad * 0.9, 10, false), metalMat));
+    }
   }
+
   // saplar
   for (const [d, cx, mir] of lenses) {
-    const p0 = edgePoint(d, cx, mir, 12, type === 'acetate' ? 3.5 : off, type === 'acetate' ? -1.5 : zo);
-    const s = mir;
-    const end = new THREE.Vector3(p0.x + s * 4, p0.y, p0.z);
-    const curve = new THREE.CatmullRomCurve3([
-      p0, end,
-      new THREE.Vector3(p0.x + s * 7, p0.y, p0.z - 8),
-      new THREE.Vector3(p0.x + s * 9, p0.y - 0.5, p0.z - 45),
-      new THREE.Vector3(p0.x + s * 10, p0.y - 2, p0.z - 100),
-      new THREE.Vector3(p0.x + s * 9, p0.y - 10, p0.z - 122),
-      new THREE.Vector3(p0.x + s * 7, p0.y - 22, p0.z - 134),
-    ]);
-    const tr = type === 'acetate' ? Math.max(1.3, th * 0.9) : type === 'rimless' ? 0.75 : Math.max(0.6, th * 0.45);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, tr, 8, false), frameMat));
-    if (type === 'rimless') {
-      // vida noktaları
-      const sc = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), frameMat);
-      sc.position.copy(edgePoint(d, cx, mir, 12, -1.5, 0.3));
-      g.add(sc);
-      const sc2 = sc.clone(); sc2.position.copy(edgePoint(d, cx, mir, 162, -1.5, 0.3)); g.add(sc2);
+    if (plastic) {
+      const p0 = edgePoint(d, cx, mir, 10, W * 0.75, FRONT - DEP / 2);
+      const path = templeCurve(p0, mir).getPoints(90);
+      g.add(new THREE.Mesh(sweepGeom(path, pathFrames(path), rrect(-1.1, 1.1, -2.7, 2.7, 1.0, 4), false), acetateMat));
+      // menteşe pimleri
+      for (const ang of [16, 4]) {
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.5, 14), pinMat);
+        pin.rotation.x = Math.PI / 2;
+        pin.position.copy(edgePoint(d, cx, mir, ang, W * 0.55, FRONT + 0.1));
+        g.add(pin);
+      }
+    } else {
+      const off = type === 'rimless' ? 0 : th * 0.35;
+      const p0 = edgePoint(d, cx, mir, 12, off, -0.7);
+      const curve = templeCurve(p0, mir);
+      const tr = type === 'rimless' ? 0.75 : Math.max(0.6, th * 0.45);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 80, tr, 8, false), metalMat));
+      // sap ucu (plastik kılıf)
+      const tipPts = curve.getPoints(90).slice(58);
+      g.add(new THREE.Mesh(sweepGeom(tipPts, pathFrames(tipPts), rrect(-1.2, 1.2, -1.6, 1.6, 1.0, 4), false), tipMat));
+      if (type === 'rimless') {
+        for (const ang of [12, 162]) {
+          const sc = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), metalMat);
+          sc.position.copy(edgePoint(d, cx, mir, ang, -1.5, 0.3));
+          g.add(sc);
+        }
+      }
     }
   }
   return g;
@@ -335,7 +537,7 @@ function buildFrame(dR, cxR, dL, cxL) {
 function disposeTree(o) {
   o.traverse((c) => {
     if (c.geometry) c.geometry.dispose();
-    if (c.material && c.material !== faceMat && c.material !== edgeMat && c.material !== heatFaceMat && c.material !== heatEdgeMat && c.material !== frameMat) c.material.dispose();
+    if (c.material && !SHARED_MATS.has(c.material)) c.material.dispose();
   });
 }
 
@@ -514,7 +716,7 @@ function refreshReadout() {
   } else if (lf === 'frame') {
     const t = FRAME_TYPES.find((x) => x.id === S.frame.type);
     const sh = SHAPES.find((x) => x.id === S.frame.shape);
-    const c = (COLORS[S.frame.type === 'acetate' ? 'acetate' : 'metal'].find((x) => x.id === S.frame.color) || {}).name;
+    const c = (colorsFor(S.frame.type).find((x) => x.id === S.frame.color) || {}).name;
     label = `${t.name.toLocaleUpperCase('tr')} · ${sh.name.toLocaleUpperCase('tr')}`;
     value = S.frame.type === 'rimless' ? 'Çerçevesiz' : c || '';
     sub = thickTxt;
@@ -588,7 +790,7 @@ function tabLens() {
 }
 
 function shapeIcon(id) {
-  const ol = outline(id, 50, 40);
+  const ol = id === 'yuvarlak' ? outline(id, 42, 42) : outline(id, 50, 40);
   let d = '';
   for (let j = 0; j < N_ANG; j += 2) {
     const th = (j / N_ANG) * Math.PI * 2;
@@ -598,16 +800,16 @@ function shapeIcon(id) {
 }
 function tabFrame() {
   const type = S.frame.type;
-  const colors = type === 'rimless' ? COLORS.metal : COLORS[type === 'acetate' ? 'acetate' : 'metal'];
+  const colors = colorsFor(type);
   return `
   <div class="sec-title">ÇERÇEVE TİPİ</div>
   <div class="seg big">${FRAME_TYPES.map((t) => `<button data-ftype="${t.id}" class="${type === t.id ? 'on' : ''}">${t.name}</button>`).join('')}</div>
   <div class="sec-title">ŞEKİL</div>
   <div class="shapes">${SHAPES.map((s) => `<button data-shape="${s.id}" class="${S.frame.shape === s.id ? 'on' : ''}">${shapeIcon(s.id)}<span>${s.name}</span></button>`).join('')}</div>
   <div class="sec-title">RENK</div>
-  <div class="swatches">${colors.map((c) => `<button data-color="${c.id}" title="${c.name}" class="${S.frame.color === c.id ? 'on' : ''}" style="--c:#${c.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+  <div class="swatches">${colors.map((c) => `<button data-color="${c.id}" title="${c.name}" class="${S.frame.color === c.id ? 'on' : ''}" style="--c:${c.css || '#' + c.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div><div class="swname" data-bind="colname"></div>
   ${type !== 'rimless' ? `<div class="stepper"><span>ÇERÇEVE KALINLIĞI</span><button class="round sm" data-act="thick-">−</button><b data-bind="thick"></b><button class="round sm" data-act="thick+">+</button></div>` : ''}
-  <p class="hint">${type === 'rimless' ? 'Çerçevesiz modelde camın kenarı tamamen görünür.' : 'Kalın camın kenarı çerçevenin arkasından taşar — yandan bakınca görülür.'}</p>`;
+  <p class="hint">${type === 'rimless' ? 'Çerçevesiz modelde camın kenarı tamamen görünür.' : type === 'nylor' ? 'Misinalı modelde camın alt kenarı açıkta kalır.' : 'Kalın camın kenarı çerçevenin arkasından taşar — yandan bakınca görülür.'}</p>`;
 }
 
 const SIZES = [
@@ -625,13 +827,14 @@ function tabSize() {
 
 function tabSet() {
   return `
-  <label class="field"><span>Mağaza adı (üstte görünür)</span><input id="shopIn" value="${S.shop.replace(/"/g, '&quot;')}" maxlength="40"></label>
+  <label class="field"><span>MAĞAZA ADI <small>(sol üstte görünür)</small></span><input id="shopIn" value="${S.shop.replace(/"/g, '&quot;')}" maxlength="40" placeholder="Mağazanızın adı"></label>
+  <div class="sec-title">ARKA PLAN</div>
+  <div class="bgs">${BGS.map((b) => `<button data-bg="${b.id}" class="${S.bg === b.id ? 'on' : ''}"><i style="background:${b.css}"></i><span>${b.name}</span></button>`).join('')}</div>
   <div class="toggles">
     ${[['heat', 'Renkli kalınlık haritası'], ['floor', 'Zemin ızgarası'], ['autoRotate', 'Otomatik döndür']].map(([k, n]) => `<label class="tog"><input type="checkbox" data-tog="${k}" ${S[k] ? 'checked' : ''}><i></i><span>${n}</span></label>`).join('')}
   </div>
   <button class="ghost wide" data-act="reset">Varsayılanlara dön</button>
-  <p class="hint">Değerler tipik üretim kurallarına göre yapılan <b>yaklaşık tahminlerdir</b> (menisküs cam, standart baz eğrisi, eksi camda tipik merkez kalınlığı, artı camda 1 mm min. kenar). Kesin değer için cam üreticisinin hesabı esas alınır.</p>
-  <p class="hint small">Web sitesine gömme: <code>&lt;iframe src="…/index.html?embed=1&amp;sph=-4&amp;idx=1.60"&gt;</code></p>`;
+  <p class="hint small">Değerler tipik üretim kurallarına göre yapılan yaklaşık tahminlerdir. Kesin değer için cam üreticisinin hesabı esas alınır.</p>`;
 }
 
 function refreshPanel() {
@@ -675,6 +878,8 @@ function refreshPanel() {
   const d = D[eye];
   if (d) set('decinfo', `Optik merkez kaydırma: <b>${fmt(Math.abs(d.dec))} mm</b> ${d.dec >= 0 ? 'burun tarafına' : 'şakak tarafına'} · çerçeve ölçüsü <b>${S.A}□${S.dbl}</b>`);
   panel.classList.toggle('closed', !S.panelOpen);
+  document.getElementById('app').classList.toggle('panel-closed', !S.panelOpen);
+  { const c = colorsFor(S.frame.type).find((x) => x.id === S.frame.color); set('colname', c ? c.name : ''); }
   document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.view));
   $('#shopName').textContent = S.shop;
 }
@@ -767,12 +972,14 @@ function onClick(e) {
     if (S.idxScope === 'both') S.index.R = S.index.L = ds.index; else S.index[S.idxScope] = ds.index;
     S.lastField = 'index'; changed(); return;
   }
+  if (ds.bg) { S.bg = ds.bg; setBg(); renderPanel(); save(); return; }
   if (ds.ftype) {
     S.frame.type = ds.ftype;
-    const list = ds.ftype === 'acetate' ? COLORS.acetate : COLORS.metal;
+    const list = colorsFor(ds.ftype);
     if (!list.some((c) => c.id === S.frame.color)) S.frame.color = list[0].id;
-    if (ds.ftype === 'acetate' && S.frame.thick < 1.5) S.frame.thick = 1.6;
-    if (ds.ftype === 'metal' && S.frame.thick > 2) S.frame.thick = 1.2;
+    const plastic = ds.ftype === 'acetate' || ds.ftype === 'browline';
+    if (plastic && S.frame.thick < 1.4) S.frame.thick = 1.6;
+    if (!plastic && S.frame.thick > 2) S.frame.thick = 1.2;
     S.lastField = 'frame'; renderPanel(); changed(); return;
   }
   if (ds.shape) { S.frame.shape = ds.shape; S.lastField = 'frame'; renderPanel(); changed(); return; }
@@ -794,12 +1001,17 @@ function onClick(e) {
       break;
     }
     case 'animate': startAnim(); break;
+    case 'bgnext': { const i = BGS.findIndex((b) => b.id === S.bg); S.bg = BGS[(i + 1) % BGS.length].id; setBg(); if (S.tab === 'set') renderPanel(); save(); break; }
+    case 'editShop':
+      S.tab = 'set'; S.panelOpen = true; renderPanel(); save();
+      setTimeout(() => { const i = $('#shopIn'); if (i) { i.focus(); i.select(); } }, 280);
+      break;
     case 'thick-': case 'thick+':
       S.frame.thick = Math.round(Math.min(3, Math.max(0.6, S.frame.thick + (ds.act === 'thick+' ? 0.1 : -0.1))) * 10) / 10;
       S.lastField = 'frame'; changed(); break;
     case 'panel': S.panelOpen = !S.panelOpen; refreshPanel(); save(); break;
     case 'reset':
-      if (confirm('Tüm ayarlar varsayılana dönsün mü?')) { const shop = S.shop; Object.assign(S, clone(DEFAULT)); S.shop = shop; renderPanel(); changed(); goView('oblique'); }
+      if (confirm('Tüm ayarlar varsayılana dönsün mü?')) { const shop = S.shop; Object.assign(S, clone(DEFAULT)); S.shop = shop; setBg(); renderPanel(); changed(); goView('oblique'); }
       break;
   }
 }

@@ -19,9 +19,9 @@
     <canvas id="c"></canvas>
     <div id="xsec" hidden></div>
     <div id="tag" hidden><i></i><b></b></div>
+    <button class="brand" data-act="editShop" title="Mağaza adını değiştir"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4.2"/><circle cx="17" cy="12" r="4.2"/><path d="M11.2 12h1.6"/></svg><span class="bname"><b id="shopName"></b><small>Kalınlık Önizleme</small></span></button>
+    <button class="panel-open" data-act="panel" title="Paneli aç"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Panel</span></button>
     <header class="top">
-      <div class="brand"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4.2"/><circle cx="17" cy="12" r="4.2"/><path d="M11.2 12h1.6"/></svg><span id="shopName"></span></div>
-      <div class="pill">Kalınlık Önizleme</div>
       <div class="readout"><div id="roLabel"></div><div id="roValue"></div><div id="roSub"></div></div>
     </header>
     <nav class="views"></nav>
@@ -29,6 +29,7 @@
       <button data-mode="glasses">Gözlük 3B</button>
       <button data-mode="single">Tek cam</button>
       <button data-mode="xsec">Kesit 2B</button>
+      <button class="bgbtn" data-act="bgnext" title="Arka plan rengini değiştir"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg></button>
     </div>
   </div>
   <section id="panel">

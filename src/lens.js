@@ -22,6 +22,8 @@ export const SHAPES = [
   { id: 'kedigozu', name: 'Kedi gözü' },
   { id: 'altigen', name: 'Altıgen' },
   { id: 'sekizgen', name: 'Sekizgen' },
+  { id: 'panto', name: 'Panto' },
+  { id: 'kelebek', name: 'Kelebek' },
 ];
 
 export const N_ANG = 144; // dış hat açısal örnek sayısı
@@ -80,6 +82,12 @@ function rawShape(id) {
     case 'kedigozu':
       P = chaikin([[-0.95, 0.55], [-0.4, 0.8], [0.5, 0.92], [1, 1], [0.95, 0.3], [0.6, -0.7], [0, -1], [-0.6, -0.85], [-1, -0.2]], 4);
       break;
+    case 'panto':
+      P = chaikin([[-1, 0.5], [-0.65, 0.95], [0.65, 0.95], [1, 0.5], [0.95, -0.3], [0.55, -0.92], [0, -1], [-0.55, -0.92], [-0.95, -0.3]], 4);
+      break;
+    case 'kelebek':
+      P = chaikin([[-1, 0.7], [-0.3, 0.95], [0.6, 1], [1, 0.85], [1, 0.1], [0.72, -0.6], [0.2, -1], [-0.4, -0.9], [-0.9, -0.3]], 4);
+      break;
     case 'altigen': P = poly(6, 0); break;
     case 'sekizgen': P = poly(8, 22.5); break;
     default: P = superellipse(2);
@@ -107,10 +115,11 @@ export function outline(shapeId, A, B) {
       if (Math.abs(den) < 1e-12) continue;
       const t = (a[0] * ey - a[1] * ex) / den;
       const u = (a[0] * dy - a[1] * dx) / den;
-      if (t > 0 && u >= 0 && u <= 1 && t > best) best = t;
+      if (t > 0 && u >= -1e-7 && u <= 1 + 1e-7 && t > best) best = t;
     }
     r[j] = best;
   }
+  for (let j = 0; j < N_ANG; j++) if (!(r[j] > 0)) r[j] = (r[(j + N_ANG - 1) % N_ANG] + r[(j + 1) % N_ANG]) / 2 || 1;
   const res = { r, A, B };
   outlineCache.set(key, res);
   if (outlineCache.size > 200) outlineCache.delete(outlineCache.keys().next().value);
