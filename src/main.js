@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { INDICES, SHAPES, computeLens, outline, fmt, fmtD, N_ANG } from './lens.js';
+import { loadHeads, headsReady, headList, headInfo, headGroup, makeThumbs, thumbOf, SKIN_TONES, HAIR_COLORS } from './face.js';
 
 /* ------------------------------------------------------------------ */
 /* Durum                                                               */
@@ -18,6 +19,7 @@ const DEFAULT = {
   view: 'glasses', // glasses | single | xsec
   cam: 'oblique',
   heat: false, floor: true, autoRotate: false, bg: 'light',
+  head: 'k1', skinTone: 'acik', hairColor: '',
   shop: 'Optik Mağazam',
   edit: { eye: 'R', field: 'sph' },
   lastField: 'sph',
@@ -91,7 +93,7 @@ function loadState() {
   if (q.has('idx') && INDICES.some((i) => i.id === q.get('idx'))) s.index.R = s.index.L = q.get('idx');
   if (q.has('shape') && SHAPES.some((x) => x.id === q.get('shape'))) s.frame.shape = q.get('shape');
   if (q.has('frame') && FRAME_TYPES.some((x) => x.id === q.get('frame'))) s.frame.type = q.get('frame');
-  if (q.has('view') && ['glasses', 'single', 'xsec'].includes(q.get('view'))) s.view = q.get('view');
+  if (q.has('view') && ['glasses', 'single', 'xsec', 'face'].includes(q.get('view'))) s.view = q.get('view');
   for (const k of ['a', 'b', 'dbl', 'pd']) { const v = num(k); if (v !== null) s[k === 'a' ? 'A' : k === 'b' ? 'B' : k] = v; }
   if (q.has('shop')) s.shop = q.get('shop');
   return s;
@@ -129,6 +131,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+renderer.localClippingEnabled = true;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -165,6 +168,9 @@ setBg();
 
 const root = new THREE.Group();
 scene.add(root);
+const faceRoot = new THREE.Group();
+scene.add(faceRoot);
+let faceFit = null; // yüz modunda saplar için hedef genişlik
 
 const faceMat = new THREE.MeshPhysicalMaterial({
   color: 0xdfeefc, transparent: true, opacity: 0.38, roughness: 0.04, metalness: 0,
@@ -423,14 +429,17 @@ function applyFrameColors() {
 }
 
 function templeCurve(p0, s) {
+  // yüz modunda saplar kafanın yanından, kulağın üstüne gider
+  const k = faceFit ? Math.max(10, faceFit.halfW - Math.abs(p0.x)) / 10 : 1;
+  const L = faceFit ? faceFit.len / 134 : 1;
   return new THREE.CatmullRomCurve3([
     p0,
     new THREE.Vector3(p0.x + s * 4, p0.y, p0.z - 0.5),
-    new THREE.Vector3(p0.x + s * 7, p0.y, p0.z - 8),
-    new THREE.Vector3(p0.x + s * 9, p0.y - 0.5, p0.z - 45),
-    new THREE.Vector3(p0.x + s * 10, p0.y - 2, p0.z - 100),
-    new THREE.Vector3(p0.x + s * 9, p0.y - 10, p0.z - 122),
-    new THREE.Vector3(p0.x + s * 7, p0.y - 22, p0.z - 134),
+    new THREE.Vector3(p0.x + s * 7 * Math.min(k, 1.6), p0.y, p0.z - 8),
+    new THREE.Vector3(p0.x + s * 9 * k, p0.y - 0.5, p0.z - 45 * L),
+    new THREE.Vector3(p0.x + s * 10 * k, p0.y - 2, p0.z - 100 * L),
+    new THREE.Vector3(p0.x + s * 9 * k, p0.y - 10, p0.z - 122 * L),
+    new THREE.Vector3(p0.x + s * 7 * k, p0.y - 22, p0.z - 134 * L),
   ]);
 }
 
@@ -544,7 +553,24 @@ function disposeTree(o) {
 let tagWorld = null;
 function rebuild() {
   for (const c of [...root.children]) { root.remove(c); disposeTree(c); }
+  faceRoot.clear();
+  faceFit = null;
   const half = (S.A + S.dbl) / 2;
+  if (S.view === 'face') {
+    if (!headsReady()) {
+      loadHeads().then(() => { rebuild(); if (S.tab === 'face') renderPanel(); goView(S.cam, true); }).catch(() => {});
+    } else {
+      const h = headInfo(S.head);
+      const sc = Math.min(1.18, Math.max(0.9, S.pd / h.ipd));
+      const ct = Math.max(D.R.centerThickness, D.L.centerThickness);
+      const zEye = -(ct + 12 + h.corneaZ * sc); // köşe mesafesi ≈ 12 mm
+      const g = headGroup(h.id, { skinTone: S.skinTone, hairColor: S.hairColor, scale: sc });
+      g.scale.setScalar(sc);
+      g.position.set(0, 0, zEye);
+      faceRoot.add(g);
+      faceFit = { halfW: h.headHalfW * sc + 3, len: Math.max(110, -zEye + 85 * sc) };
+    }
+  }
   if (S.view === 'single') {
     const d = D[S.edit.eye];
     root.add(buildLens(d, 0, -1));
@@ -556,7 +582,7 @@ function rebuild() {
     const eye = S.edit.eye;
     tagWorld = tagPoint(D[eye], eye === 'R' ? -half : half, eye === 'R' ? -1 : 1);
   }
-  grid.position.y = -S.B / 2 - (S.view === 'single' ? 18 : 32);
+  grid.position.y = S.view === 'face' ? -270 : -S.B / 2 - (S.view === 'single' ? 18 : 32);
   grid.visible = S.floor;
 }
 function tagPoint(d, cx, mir) {
@@ -576,6 +602,16 @@ const VIEWS = [
   { id: 'left', name: 'Sol yan', icon: '<path d="M12 4v16"/><path d="M15 12h5"/><path d="M18 9l3 3-3 3"/><path d="M4 12h5"/>' },
 ];
 function viewSpec(id) {
+  if (S.view === 'face') {
+    const T = (z, y = -15) => new THREE.Vector3(0, y, z);
+    switch (id) {
+      case 'front': return { dir: new THREE.Vector3(0, 0.05, 1), target: T(-40), ew: 230, eh: 250 };
+      case 'top': return { dir: new THREE.Vector3(0, 1, 0.25), target: T(-70, 0), ew: 230, eh: 260 };
+      case 'right': return { dir: new THREE.Vector3(-1, 0.05, 0.12), target: T(-60), ew: 270, eh: 260 };
+      case 'left': return { dir: new THREE.Vector3(1, 0.05, 0.12), target: T(-60), ew: 270, eh: 260 };
+      default: return { dir: new THREE.Vector3(0.62, 0.18, 1), target: T(-55), ew: 250, eh: 270 };
+    }
+  }
   const single = S.view === 'single';
   const W = single ? S.A + 12 : 2 * S.A + S.dbl + 18;
   const H = (single ? S.B + 12 : S.B + 24);
@@ -741,6 +777,7 @@ const TABS = [
   { id: 'rx', name: 'Reçete' },
   { id: 'lens', name: 'Cam' },
   { id: 'frame', name: 'Çerçeve' },
+  { id: 'face', name: 'Yüz' },
   { id: 'size', name: 'Ölçü' },
   { id: 'set', name: 'Ayarlar' },
 ];
@@ -749,7 +786,7 @@ function renderPanel() {
   $('#tabs').innerHTML = TABS.filter((t) => !(EMBED && t.id === 'set'))
     .map((t) => `<button data-tab="${t.id}" class="${S.tab === t.id ? 'on' : ''}">${t.name}</button>`).join('');
   const body = $('#tabBody');
-  body.innerHTML = ({ rx: tabRx, lens: tabLens, frame: tabFrame, size: tabSize, set: tabSet }[S.tab] || tabRx)();
+  body.innerHTML = ({ rx: tabRx, lens: tabLens, frame: tabFrame, face: tabFace, size: tabSize, set: tabSet }[S.tab] || tabRx)();
   refreshPanel();
 }
 
@@ -823,6 +860,30 @@ function tabSize() {
   <div class="sizes">${SIZES.map((s) => `<div class="stepper"><span>${s.name}</span><button class="round sm" data-size="${s.k}" data-d="-1">−</button><b data-bind="size-${s.k}"></b><button class="round sm" data-size="${s.k}" data-d="1">+</button></div>`).join('')}</div>
   <div class="info" data-bind="decinfo"></div>
   <p class="hint">Çerçeve genişledikçe ve PD daraldıkça optik merkez burna kayar; eksi camlarda şakak tarafındaki kenar kalınlaşır. Küçük çerçeve = ince cam.</p>`;
+}
+
+function tabFace() {
+  if (!headsReady()) {
+    loadHeads().then(() => { if (S.tab === 'face') renderPanel(); }).catch(() => {
+      const el = document.querySelector('.face-load'); if (el) el.textContent = 'Yüz modelleri yüklenemedi. Uygulamayı bir kez internete bağlıyken açın.';
+    });
+    return `<p class="hint face-load">Yüz modelleri yükleniyor…</p>`;
+  }
+  try { makeThumbs(new RoomEnvironment()); } catch (e) { /* önizleme olmadan da çalışır */ }
+  if (S.view === 'face') setTimeout(rebuild, 0);
+  const card = (h) => `<button class="hcard ${S.head === h.id ? 'on' : ''}" data-head="${h.id}">${thumbOf(h.id) ? `<img src="${thumbOf(h.id)}" alt="">` : '<i></i>'}<span>${h.name.replace(/^(Kadın|Erkek) · /, '')}</span></button>`;
+  const list = headList();
+  return `
+  <p class="hint" style="margin-top:2px">Müşteriye en çok benzeyen yüzü seçin; gözlük ve cam o yüzde gösterilir.</p>
+  <div class="sec-title">KADIN</div>
+  <div class="heads">${list.filter((h) => h.gender === 'f').map(card).join('')}</div>
+  <div class="sec-title">ERKEK</div>
+  <div class="heads">${list.filter((h) => h.gender === 'm').map(card).join('')}</div>
+  <div class="sec-title">TEN RENGİ</div>
+  <div class="swatches">${SKIN_TONES.map((t) => `<button data-skin="${t.id}" title="${t.name}" class="${S.skinTone === t.id ? 'on' : ''}" style="--c:${t.id === 'acik' ? '#f3d6c4' : '#' + t.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+  <div class="sec-title">SAÇ RENGİ</div>
+  <div class="swatches">${HAIR_COLORS.map((c) => `<button data-haircol="${c.id}" title="${c.name}" class="${S.hairColor === c.id ? 'on' : ''}" style="--c:${c.hex === null ? 'conic-gradient(#3a2618 0 25%, #c9a46a 0 50%, #18120e 0 75%, #9a958e 0)' : '#' + c.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+  <p class="hint small">Yüz modelleri MakeHuman (CC0) temel alınarak üretilmiştir.</p>`;
 }
 
 function tabSet() {
@@ -960,7 +1021,8 @@ function onClick(e) {
     $('#xsec').hidden = S.view !== 'xsec';
     stage.classList.toggle('is-xsec', S.view === 'xsec');
     changed();
-    if (S.view !== 'xsec') goView(S.view === 'single' && S.cam === 'oblique' ? 'oblique' : S.cam);
+    if (S.view === 'face' && S.tab !== 'face') { S.tab = 'face'; renderPanel(); }
+    if (S.view !== 'xsec') goView(S.view === 'face' ? 'oblique' : S.cam);
     return;
   }
   if (ds.eye && ds.field) {
@@ -973,6 +1035,16 @@ function onClick(e) {
     S.lastField = 'index'; changed(); return;
   }
   if (ds.bg) { S.bg = ds.bg; setBg(); renderPanel(); save(); return; }
+  if (ds.head) {
+    S.head = ds.head;
+    const was = S.view;
+    S.view = 'face'; $('#xsec').hidden = true; stage.classList.remove('is-xsec');
+    renderPanel(); changed();
+    if (was !== 'face') goView('oblique');
+    return;
+  }
+  if (ds.skin) { S.skinTone = ds.skin; renderPanel(); rebuild(); save(); return; }
+  if ('haircol' in ds) { S.hairColor = ds.haircol; renderPanel(); rebuild(); save(); return; }
   if (ds.ftype) {
     S.frame.type = ds.ftype;
     const list = colorsFor(ds.ftype);

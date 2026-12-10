@@ -216,3 +216,11 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   #panel { max-height: 54vh; }
   .ed-val { font-size: 30px; }
 }
+
+.modes .s { display: none; }
+@media (max-width: 560px) { .modes .l { display: none; } .modes .s { display: inline; } }
+.heads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 6px; border-radius: 12px; background: var(--glass2); border: 1px solid var(--line); font-size: 11px; color: #c3ccd8; line-height: 1.2; text-align: center; }
+.hcard img, .hcard i { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; background: radial-gradient(circle at 50% 35%, #3a4558, #1d2533); display: block; }
+.hcard.on { border-color: var(--ac); background: rgba(74, 222, 128, .12); color: #fff; }
+@media (max-width: 420px) { .heads { grid-template-columns: repeat(2, 1fr); } }

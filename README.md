@@ -35,3 +35,6 @@ npm install
 node build.mjs      # docs/ klasörünü üretir
 node serve.mjs      # http://localhost:5178
 ```
+
+## Yüz modelleri
+"Yüz" sekmesindeki 8 hazır kafa (4 kadın, 4 erkek), [MakeHuman](https://static.makehumancommunity.org/about/license.html) projesinin CC0 lisanslı temel modeli, saç, kaş, göz ve ten dokularından `tools/build-heads.mjs` ile üretilir ve `docs/heads.js` dosyasına yazılır. Bu dosya yalnızca "Yüz" bölümü açıldığında yüklenir ve çevrimdışı kullanım için önbelleğe alınır.
