@@ -625,19 +625,23 @@ function rebuild() {
       for (const [d, cx, mir] of [[D.R, -half, -1], [D.L, half, 1]]) {
         for (let a = 0; a < 360; a += 10) zFrontEdge = Math.min(zFrontEdge, edgePoint(d, cx, mir, a).z);
       }
-      const zBack = zFrontEdge - Math.max(D.R.maxEdge, D.L.maxEdge, 3.5) - 2;
-      // çerçeve alanına düşen yüz köşelerinin (saç hariç) en öndeki noktası
-      const xMax = half + S.A / 2 + 2, yMin = -S.B / 2 - 2, yMax = S.B / 2 + 5;
-      let front = -1e9;
+      const zEdgeBack = zFrontEdge - Math.max(D.R.maxEdge, D.L.maxEdge, 3);
+      // yalnızca camların (elips) arkasına düşen yüz noktaları; burun köprünün altından geçer.
+      // camın arka yüzü merkezde -ct, kenarda zEdgeBack: aradaki değer ρ² ile yaklaşık alınır
+      const ax = S.A / 2 + 1, by = S.B / 2 + 3;
       for (const m of g.children) {
         if (!m.geometry || m.material.alphaMap) continue;
         const p = m.geometry.attributes.position.array;
         for (let i = 0; i < p.length; i += 3) {
           const x = p[i] * sc, y = p[i + 1] * sc;
-          if (Math.abs(x) <= xMax && y >= yMin && y <= yMax && p[i + 2] * sc > front) front = p[i + 2] * sc;
+          const dx = (Math.abs(x) - half) / ax, dy = y / by;
+          const r2 = dx * dx + dy * dy;
+          if (r2 > 1) continue;
+          const back = -ct + (zEdgeBack + ct) * r2;
+          const need = back - 1.5 - p[i + 2] * sc;
+          if (need < zEye) zEye = need;
         }
       }
-      if (front > -1e8) zEye = Math.min(zEye, zBack - front);
       g.position.set(0, 0, zEye);
       faceRoot.add(g);
       faceFit = { halfW: h.headHalfW * sc + 3, len: Math.max(110, -zEye + 85 * sc) };
