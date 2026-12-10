@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1b2230">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cam Kalınlık Önizleme</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="xsec" hidden></div>
+    <div id="tag" hidden><i></i><b></b></div>
+    <header class="top">
+      <div class="brand"><svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4.2"/><circle cx="17" cy="12" r="4.2"/><path d="M11.2 12h1.6"/></svg><span id="shopName"></span></div>
+      <div class="pill">Kalınlık Önizleme</div>
+      <div class="readout"><div id="roLabel"></div><div id="roValue"></div><div id="roSub"></div></div>
+    </header>
+    <nav class="views"></nav>
+    <div class="modes">
+      <button data-mode="glasses">Gözlük 3B</button>
+      <button data-mode="single">Tek cam</button>
+      <button data-mode="xsec">Kesit 2B</button>
+    </div>
+  </div>
+  <section id="panel">
+    <button class="panel-head" data-act="panel"><span class="dot"></span>KALINLIK PANELİ<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <div id="tabs" class="tabs"></div>
+    <div id="tabBody"></div>
+  </section>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
