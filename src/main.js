@@ -1213,5 +1213,9 @@ window.addEventListener('resize', () => { if (S.view === 'xsec') drawXsec(); });
 
 // Çevrimdışı kurulum (yalnızca http/https üzerinden açıldığında)
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // yeni sürüm yüklenince sayfayı bir kez kendiliğinden yenile
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
 }
