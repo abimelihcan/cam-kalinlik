@@ -224,3 +224,12 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .hcard img, .hcard i { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; background: radial-gradient(circle at 50% 35%, #3a4558, #1d2533); display: block; }
 .hcard.on { border-color: var(--ac); background: rgba(74, 222, 128, .12); color: #fff; }
 @media (max-width: 420px) { .heads { grid-template-columns: repeat(2, 1fr); } }
+
+.photo-btns { display: flex; gap: 8px; margin: 8px 0 4px; }
+.photo-btns .btn { flex: 1; text-align: center; padding: 11px 8px; border-radius: 12px; background: var(--ac); color: #0b1a10; font-weight: 700; font-size: 13px; cursor: pointer; }
+.photo-btns .btn.ghost { background: var(--glass2); color: #e9f1fa; border: 1px solid var(--line); }
+.photo-res { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.35); font-size: 13px; color: #dbe5ef; }
+.photo-res small { color: #9aa8b8; }
+.mini { padding: 5px 10px; border-radius: 9px; background: var(--ac); color: #0b1a10; font-weight: 700; font-size: 12px; margin-left: 6px; }
+.mini.ghost { background: transparent; color: #c3ccd8; border: 1px solid var(--line); margin: 0; justify-self: start; }
+.photo-msg { color: #fbbf24; }

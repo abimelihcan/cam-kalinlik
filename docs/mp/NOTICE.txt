@@ -1,0 +1,4 @@
+Bu klasördeki vision_wasm_internal.js, vision_wasm_internal.wasm ve face_landmarker.task dosyaları
+ile photo.js içine paketlenen @mediapipe/tasks-vision kodu Google MediaPipe projesine aittir.
+Lisans: Apache License 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+Kaynak: https://github.com/google-ai-edge/mediapipe

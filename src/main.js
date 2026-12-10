@@ -2,7 +2,51 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { INDICES, SHAPES, computeLens, outline, fmt, fmtD, N_ANG } from './lens.js';
-import { loadHeads, headsReady, headList, headInfo, headGroup, makeThumbs, thumbOf, SKIN_TONES, HAIR_COLORS } from './face.js';
+import { loadHeads, headsReady, headList, headInfo, headGroup, makeThumbs, thumbOf, SKIN_TONES, HAIR_COLORS, setPhoto, clearPhoto, photoActive, photoInfo, photoFitted, fitHead } from './face.js';
+
+// Fotoğraf modülü (MediaPipe) yalnızca ilk kullanımda yüklenir
+let photoLib = null;
+function loadPhotoLib() {
+  if (photoLib) return photoLib;
+  photoLib = new Promise((res, rej) => {
+    const go = () => window.PhotoFace.init().then(res, rej);
+    if (window.PhotoFace) { go(); return; }
+    const sc = document.createElement('script');
+    sc.src = 'mp/photo.js';
+    sc.onload = go;
+    sc.onerror = () => rej(new Error('Fotoğraf modülü yüklenemedi'));
+    document.head.appendChild(sc);
+  }).catch((e) => { photoLib = null; throw e; });
+  return photoLib;
+}
+let photoMsg = ''; let photoBusy = false;
+async function handlePhoto(file) {
+  if (!file) return;
+  photoBusy = true; photoMsg = 'Fotoğraf işleniyor… (ilk seferde birkaç saniye sürebilir)'; renderPanel();
+  let url;
+  try {
+    url = URL.createObjectURL(file);
+    const im = new Image();
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('Görüntü açılamadı')); im.src = url; });
+    const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+    cv.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, cv.width, cv.height);
+    await Promise.all([loadPhotoLib(), loadHeads()]);
+    const info = await setPhoto(cv);
+    cv.width = cv.height = 0; // fotoğraf bellekte tutulmaz
+    await fitHead(S.head);
+    S.skinTone = 'foto';
+    S.view = 'face'; $('#xsec').hidden = true; stage.classList.remove('is-xsec');
+    photoMsg = info.warn.join(' ');
+    changed(); goView('front');
+  } catch (e) {
+    photoMsg = (e && e.message) || 'Fotoğraf işlenemedi';
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+    photoBusy = false; renderPanel();
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Durum                                                               */
@@ -99,6 +143,7 @@ function loadState() {
   return s;
 }
 const S = loadState();
+if (S.skinTone === 'foto') S.skinTone = 'acik'; // fotoğraf saklanmaz
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';
 if (EMBED) document.documentElement.classList.add('embed');
 let saveT = 0;
@@ -557,6 +602,9 @@ function rebuild() {
   faceFit = null;
   const half = (S.A + S.dbl) / 2;
   if (S.view === 'face') {
+    if (headsReady() && photoActive() && !photoFitted(S.head)) {
+      fitHead(S.head).then(() => rebuild()).catch(() => {});
+    }
     if (!headsReady()) {
       loadHeads().then(() => { rebuild(); if (S.tab === 'face') renderPanel(); goView(S.cam, true); }).catch(() => {});
     } else {
@@ -862,6 +910,23 @@ function tabSize() {
   <p class="hint">Çerçeve genişledikçe ve PD daraldıkça optik merkez burna kayar; eksi camlarda şakak tarafındaki kenar kalınlaşır. Küçük çerçeve = ince cam.</p>`;
 }
 
+function photoPanel() {
+  const info = photoInfo();
+  const btns = `<div class="photo-btns">
+    <label class="btn"><input type="file" accept="image/*" capture="user" data-photo hidden>📷 Fotoğraf çek</label>
+    <label class="btn ghost"><input type="file" accept="image/*" data-photo hidden>🖼 Galeriden seç</label>
+  </div>`;
+  if (photoBusy) return `<p class="hint photo-msg">${photoMsg}</p>`;
+  return `${info ? `<div class="photo-res">
+      <b>✓ Seçili kafa müşterinin yüz şekline uyarlandı.</b>
+      ${info.pd ? `<div>Fotoğraftan ölçülen PD ≈ <b>${String(info.pd).replace('.', ',')} mm</b> <button class="mini" data-act="photoPd">PD'ye uygula</button></div><small>Yaklaşık değerdir; kesin ölçüm yerine geçmez.</small>` : ''}
+      <button class="mini ghost" data-act="photoClear">Fotoğraf yüzünü kaldır</button>
+    </div>` : `<p class="hint">Müşterinin yüzünü karşıdan, gözlüksüz ve iyi ışıkta çekin. Önce yukarıdan kadın veya erkek kafa seçin; yüz şekli ve ten rengi fotoğraftan alınır.</p>`}
+    ${photoMsg ? `<p class="hint photo-msg">${photoMsg}</p>` : ''}
+    ${btns}
+    <p class="hint small">🔒 Fotoğraf cihazdan çıkmaz, kaydedilmez; uygulama kapanınca silinir.</p>`;
+}
+
 function tabFace() {
   if (!headsReady()) {
     loadHeads().then(() => { if (S.tab === 'face') renderPanel(); }).catch(() => {
@@ -879,8 +944,10 @@ function tabFace() {
   <div class="heads">${list.filter((h) => h.gender === 'f').map(card).join('')}</div>
   <div class="sec-title">ERKEK</div>
   <div class="heads">${list.filter((h) => h.gender === 'm').map(card).join('')}</div>
+  <div class="sec-title">FOTOĞRAFTAN YÜZ</div>
+  ${photoPanel()}
   <div class="sec-title">TEN RENGİ</div>
-  <div class="swatches">${SKIN_TONES.map((t) => `<button data-skin="${t.id}" title="${t.name}" class="${S.skinTone === t.id ? 'on' : ''}" style="--c:${t.id === 'acik' ? '#f3d6c4' : '#' + t.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+  <div class="swatches">${photoActive() ? `<button data-skin="foto" title="Fotoğraftaki ten" class="${S.skinTone === 'foto' ? 'on' : ''}" style="--c:conic-gradient(#f0c8a8 0 50%, #b88462 0)"></button>` : ''}${SKIN_TONES.map((t) => `<button data-skin="${t.id}" title="${t.name}" class="${S.skinTone === t.id ? 'on' : ''}" style="--c:${t.id === 'acik' ? '#f3d6c4' : '#' + t.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
   <div class="sec-title">SAÇ RENGİ</div>
   <div class="swatches">${HAIR_COLORS.map((c) => `<button data-haircol="${c.id}" title="${c.name}" class="${S.hairColor === c.id ? 'on' : ''}" style="--c:${c.hex === null ? 'conic-gradient(#3a2618 0 25%, #c9a46a 0 50%, #18120e 0 75%, #9a958e 0)' : '#' + c.hex.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
   <p class="hint small">Yüz modelleri MakeHuman (CC0) temel alınarak üretilmiştir.</p>`;
@@ -1043,6 +1110,8 @@ function onClick(e) {
     if (was !== 'face') goView('oblique');
     return;
   }
+  if (ds.act === 'photoPd') { const i = photoInfo(); if (i && i.pd) { S.pd = i.pd; photoMsg = 'PD ' + String(i.pd).replace('.', ',') + ' mm olarak ayarlandı.'; changed(); renderPanel(); } return; }
+  if (ds.act === 'photoClear') { clearPhoto(); photoMsg = ''; if (S.skinTone === 'foto') S.skinTone = 'acik'; rebuild(); renderPanel(); save(); return; }
   if (ds.skin) { S.skinTone = ds.skin; renderPanel(); rebuild(); save(); return; }
   if ('haircol' in ds) { S.hairColor = ds.haircol; renderPanel(); rebuild(); save(); return; }
   if (ds.ftype) {
@@ -1088,6 +1157,10 @@ function onClick(e) {
   }
 }
 document.addEventListener('click', onClick);
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t && t.matches && t.matches('input[data-photo]')) { const f = t.files && t.files[0]; t.value = ''; handlePhoto(f); }
+});
 document.addEventListener('input', (e) => {
   if (e.target.id === 'slider') { setRx(S.edit.eye, S.edit.field, parseFloat(e.target.value)); return; }
   if (e.target.id === 'shopIn') { S.shop = e.target.value || ' '; $('#shopName').textContent = S.shop; save(); return; }

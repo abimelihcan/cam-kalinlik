@@ -38,3 +38,6 @@ node serve.mjs      # http://localhost:5178
 
 ## Yüz modelleri
 "Yüz" sekmesindeki 8 hazır kafa (4 kadın, 4 erkek), [MakeHuman](https://static.makehumancommunity.org/about/license.html) projesinin CC0 lisanslı temel modeli, saç, kaş, göz ve ten dokularından `tools/build-heads.mjs` ile üretilir ve `docs/heads.js` dosyasına yazılır. Bu dosya yalnızca "Yüz" bölümü açıldığında yüklenir ve çevrimdışı kullanım için önbelleğe alınır.
+
+## Fotoğraftan yüz
+"Yüz" sekmesinde müşterinin fotoğrafı çekilir veya galeriden seçilir. Google MediaPipe Face Landmarker (Apache 2.0) cihaz içinde yüzün 478 noktasını bulur; seçili hazır kafa bu noktalara göre şekillendirilir, ten tonu ve yaklaşık PD (iris çapı ≈ 11,7 mm varsayımıyla) fotoğraftan çıkarılır. Fotoğraf hiçbir yere gönderilmez ve saklanmaz. Motor ve model `docs/mp/` altındadır (~13,5 MB), ilk kurulumda önbelleğe alınır.
