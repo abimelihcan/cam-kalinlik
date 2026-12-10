@@ -62,7 +62,7 @@ const DEFAULT = {
   A: 54, B: 42, dbl: 18, pd: 64,
   view: 'glasses', // glasses | single | xsec
   cam: 'oblique',
-  heat: false, floor: true, autoRotate: false, bg: 'light',
+  heat: false, floor: true, autoRotate: false, bg: 'light', tag: true,
   head: 'k1', skinTone: 'acik', hairColor: '',
   shop: 'Optik Mağazam',
   edit: { eye: 'R', field: 'sph' },
@@ -208,6 +208,12 @@ function setBg() {
   grid.material.transparent = true;
   grid.material.opacity = b.id === 'light' || b.id === 'warm' ? 0.55 : 0.7;
   scene.add(grid);
+  placeGrid();
+}
+function placeGrid() {
+  if (!grid) return;
+  grid.position.y = S.view === 'face' ? -270 : -S.B / 2 - (S.view === 'single' ? 18 : 32);
+  grid.visible = S.floor;
 }
 setBg();
 
@@ -611,9 +617,27 @@ function rebuild() {
       const h = headInfo(S.head);
       const sc = Math.min(1.18, Math.max(0.9, S.pd / h.ipd));
       const ct = Math.max(D.R.centerThickness, D.L.centerThickness);
-      const zEye = -(ct + 12 + h.corneaZ * sc); // köşe mesafesi ≈ 12 mm
+      let zEye = -(ct + 12 + h.corneaZ * sc); // köşe mesafesi ≈ 12 mm
       const g = headGroup(h.id, { skinTone: S.skinTone, hairColor: S.hairColor, scale: sc });
       g.scale.setScalar(sc);
+      // gözlüğün arka yüzü: camların kenarındaki en geri nokta − kenar/çerçeve kalınlığı − boşluk
+      let zFrontEdge = 0;
+      for (const [d, cx, mir] of [[D.R, -half, -1], [D.L, half, 1]]) {
+        for (let a = 0; a < 360; a += 10) zFrontEdge = Math.min(zFrontEdge, edgePoint(d, cx, mir, a).z);
+      }
+      const zBack = zFrontEdge - Math.max(D.R.maxEdge, D.L.maxEdge, 3.5) - 2;
+      // çerçeve alanına düşen yüz köşelerinin (saç hariç) en öndeki noktası
+      const xMax = half + S.A / 2 + 2, yMin = -S.B / 2 - 2, yMax = S.B / 2 + 5;
+      let front = -1e9;
+      for (const m of g.children) {
+        if (!m.geometry || m.material.alphaMap) continue;
+        const p = m.geometry.attributes.position.array;
+        for (let i = 0; i < p.length; i += 3) {
+          const x = p[i] * sc, y = p[i + 1] * sc;
+          if (Math.abs(x) <= xMax && y >= yMin && y <= yMax && p[i + 2] * sc > front) front = p[i + 2] * sc;
+        }
+      }
+      if (front > -1e8) zEye = Math.min(zEye, zBack - front);
       g.position.set(0, 0, zEye);
       faceRoot.add(g);
       faceFit = { halfW: h.headHalfW * sc + 3, len: Math.max(110, -zEye + 85 * sc) };
@@ -630,8 +654,7 @@ function rebuild() {
     const eye = S.edit.eye;
     tagWorld = tagPoint(D[eye], eye === 'R' ? -half : half, eye === 'R' ? -1 : 1);
   }
-  grid.position.y = S.view === 'face' ? -270 : -S.B / 2 - (S.view === 'single' ? 18 : 32);
-  grid.visible = S.floor;
+  placeGrid();
 }
 function tagPoint(d, cx, mir) {
   if (isPlus(d)) return { p: new THREE.Vector3(cx + mir * d.ocx, 0, -d.CT / 2), v: d.centerThickness, kind: 'merkez' };
@@ -734,7 +757,7 @@ new ResizeObserver(() => {
 const tagEl = document.getElementById('tag');
 const tv = new THREE.Vector3();
 function updateTag() {
-  if (!tagWorld || S.view === 'xsec') { tagEl.hidden = true; return; }
+  if (!tagWorld || S.view === 'xsec' || !S.tag) { tagEl.hidden = true; return; }
   tv.copy(tagWorld.p).project(camera);
   if (tv.z > 1) { tagEl.hidden = true; return; }
   tagEl.hidden = false;
@@ -959,7 +982,7 @@ function tabSet() {
   <div class="sec-title">ARKA PLAN</div>
   <div class="bgs">${BGS.map((b) => `<button data-bg="${b.id}" class="${S.bg === b.id ? 'on' : ''}"><i style="background:${b.css}"></i><span>${b.name}</span></button>`).join('')}</div>
   <div class="toggles">
-    ${[['heat', 'Renkli kalınlık haritası'], ['floor', 'Zemin ızgarası'], ['autoRotate', 'Otomatik döndür']].map(([k, n]) => `<label class="tog"><input type="checkbox" data-tog="${k}" ${S[k] ? 'checked' : ''}><i></i><span>${n}</span></label>`).join('')}
+    ${[['tag', 'En kalın nokta etiketi'], ['heat', 'Renkli kalınlık haritası'], ['floor', 'Zemin ızgarası'], ['autoRotate', 'Otomatik döndür']].map(([k, n]) => `<label class="tog"><input type="checkbox" data-tog="${k}" ${S[k] ? 'checked' : ''}><i></i><span>${n}</span></label>`).join('')}
   </div>
   <button class="ghost wide" data-act="reset">Varsayılanlara dön</button>
   <p class="hint small">Değerler tipik üretim kurallarına göre yapılan yaklaşık tahminlerdir. Kesin değer için cam üreticisinin hesabı esas alınır.</p>`;
